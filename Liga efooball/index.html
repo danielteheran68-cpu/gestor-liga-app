@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="es">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestor de Liga de Fútbol</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        .tab-active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        
+
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="bg-gradient-to-br from-green-50 to-blue-50 min-h-full">
+  <div class="container mx-auto px-4 py-6"><!-- Header -->
+   <header class="text-center mb-8">
+    <h1 id="league-title" class="text-4xl font-bold text-green-800 mb-2">Liga efootball</h1>
+   </header><!-- Control Panel -->
+   <div id="control-panel" class="bg-white rounded-lg shadow-lg p-4 mb-6 border-l-4 border-blue-500">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+     <div class="text-center md:text-left">
+      <h3 class="font-bold text-lg text-gray-800">Panel de Control</h3>
+      <p id="mode-description" class="text-gray-600 text-sm">Modo Completo: Puedes registrar equipos, partidos y eliminar datos</p>
+     </div>
+     <div class="flex items-center gap-3"><span id="current-mode" class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-semibold"> Modo Completo </span> <button id="toggle-mode-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-semibold transition-colors"> Cambiar a Solo Lectura </button>
+     </div>
+    </div>
+   </div><!-- Navigation Tabs -->
+   <nav id="navigation-tabs" class="flex flex-wrap justify-center mb-8 bg-white rounded-lg shadow-md p-2"><button id="tab-standings" class="tab-btn px-6 py-3 rounded-lg font-semibold mx-1 mb-2 tab-active"> 📊 Tabla de Posiciones </button> <button id="tab-teams" class="tab-btn px-6 py-3 rounded-lg font-semibold mx-1 mb-2 bg-gray-100 hover:bg-gray-200"> ⚽ Equipos </button> <button id="tab-matches" class="tab-btn px-6 py-3 rounded-lg font-semibold mx-1 mb-2 bg-gray-100 hover:bg-gray-200"> 🏆 Partidos </button> <button id="tab-stats" class="tab-btn px-6 py-3 rounded-lg font-semibold mx-1 mb-2 bg-gray-100 hover:bg-gray-200"> 📈 Estadísticas </button>
+   </nav><!-- Content Sections -->
+   <main><!-- Standings Tab -->
+    <section id="content-standings" class="tab-content">
+     <div class="bg-white rounded-lg shadow-lg p-6">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">Tabla de Posiciones</h2>
+      <div class="overflow-x-auto">
+       <table class="w-full table-auto">
+        <thead>
+         <tr class="bg-green-600 text-white">
+          <th class="px-4 py-3 text-left">Pos</th>
+          <th class="px-4 py-3 text-left">Equipo</th>
+          <th class="px-4 py-3 text-center">PJ</th>
+          <th class="px-4 py-3 text-center">G</th>
+          <th class="px-4 py-3 text-center">E</th>
+          <th class="px-4 py-3 text-center">P</th>
+          <th class="px-4 py-3 text-center">GF</th>
+          <th class="px-4 py-3 text-center">GC</th>
+          <th class="px-4 py-3 text-center">DG</th>
+          <th class="px-4 py-3 text-center">Pts</th>
+         </tr>
+        </thead>
+        <tbody id="standings-table">
+         <tr>
+          <td colspan="10" class="text-center py-8 text-gray-500">No hay equipos registrados. Ve a la pestaña "Equipos" para agregar equipos.</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+    </section><!-- Teams Tab -->
+    <section id="content-teams" class="tab-content hidden">
+     <div class="grid md:grid-cols-2 gap-6"><!-- Add Team Form -->
+      <div id="team-form-container" class="bg-white rounded-lg shadow-lg p-6">
+       <h2 class="text-2xl font-bold text-gray-800 mb-6">Registrar Equipo</h2>
+       <form id="team-form" class="space-y-4">
+        <div><label for="team-name" class="block text-sm font-medium text-gray-700 mb-2">Nombre del Equipo *</label> <input type="text" id="team-name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+        </div>
+        <div><label for="team-city" class="block text-sm font-medium text-gray-700 mb-2">Ciudad o Región (opcional)</label> <input type="text" id="team-city" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+        </div>
+        <div><label for="team-player" class="block text-sm font-medium text-gray-700 mb-2">Nombre del Jugador (opcional)</label> <input type="text" id="team-player" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+        </div><button type="submit" id="add-team-btn" class="w-full bg-green-600 text-white py-2 px-4 rounded-lg hover:bg-green-700 font-semibold"> Registrar Equipo </button>
+       </form>
+      </div><!-- Teams List -->
+      <div class="bg-white rounded-lg shadow-lg p-6">
+       <h2 class="text-2xl font-bold text-gray-800 mb-6">Equipos Registrados</h2>
+       <div id="teams-list" class="space-y-3">
+        <p class="text-gray-500 text-center py-4">No hay equipos registrados</p>
+       </div>
+      </div>
+     </div>
+    </section><!-- Matches Tab -->
+    <section id="content-matches" class="tab-content hidden">
+     <div class="grid md:grid-cols-2 gap-6"><!-- Add Match Form -->
+      <div id="match-form-container" class="bg-white rounded-lg shadow-lg p-6">
+       <h2 class="text-2xl font-bold text-gray-800 mb-6">Registrar Partido</h2>
+       <form id="match-form" class="space-y-4">
+        <div><label for="match-date" class="block text-sm font-medium text-gray-700 mb-2">Fecha del Partido *</label> <input type="date" id="match-date" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        </div>
+        <div><label for="home-team" class="block text-sm font-medium text-gray-700 mb-2">Equipo Local *</label> <select id="home-team" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"> <option value="">Seleccionar equipo</option> </select>
+        </div>
+        <div><label for="away-team" class="block text-sm font-medium text-gray-700 mb-2">Equipo Visitante *</label> <select id="away-team" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"> <option value="">Seleccionar equipo</option> </select>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+         <div><label for="home-goals" class="block text-sm font-medium text-gray-700 mb-2">Goles Local *</label> <input type="number" id="home-goals" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+         </div>
+         <div><label for="away-goals" class="block text-sm font-medium text-gray-700 mb-2">Goles Visitante *</label> <input type="number" id="away-goals" min="0" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+         </div>
+        </div><button type="submit" id="add-match-btn" class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 font-semibold"> Registrar Partido </button>
+       </form>
+      </div><!-- Matches List -->
+      <div class="bg-white rounded-lg shadow-lg p-6">
+       <h2 class="text-2xl font-bold text-gray-800 mb-6">Partidos Registrados</h2>
+       <div id="matches-list" class="space-y-3 max-h-96 overflow-y-auto">
+        <p class="text-gray-500 text-center py-4">No hay partidos registrados</p>
+       </div>
+      </div>
+     </div>
+    </section><!-- Statistics Tab -->
+    <section id="content-stats" class="tab-content hidden">
+     <div class="bg-white rounded-lg shadow-lg p-6">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6">Estadísticas por Equipo</h2>
+      <div id="team-stats" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+       <p class="text-gray-500 text-center py-4 col-span-full">No hay estadísticas disponibles</p>
+      </div>
+     </div>
+    </section>
+   </main><!-- Footer -->
+   <footer class="text-center mt-12 py-6">
+    <p id="footer-text" class="text-gray-600">¡Que gane el mejor equipo!</p>
+   </footer>
+  </div>
+  <script>
+        // Global variables
+        let allData = [];
+        let currentRecordCount = 0;
+        let isLoading = false;
+        let isReadOnlyMode = false;
+
+        // Default configuration
+        const defaultConfig = {
+            league_title: "Liga efootball",
+            footer_text: "¡Que gane el mejor equipo!",
+            primary_color: "#16a34a",
+            secondary_color: "#3b82f6"
+        };
+
+        // Local Storage functions
+        function saveToLocalStorage() {
+            localStorage.setItem('liga-efootball-data', JSON.stringify(allData));
+        }
+
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('liga-efootball-data');
+            if (saved) {
+                allData = JSON.parse(saved);
+                currentRecordCount = allData.length;
+                updateUI();
+            }
+        }
+
+        // Initialize SDKs
+        async function initializeApp() {
+            // Load data from localStorage
+            loadFromLocalStorage();
+
+            // Initialize Element SDK
+            if (window.elementSdk) {
+                window.elementSdk.init({
+                    defaultConfig,
+                    render: async (config) => {
+                        document.getElementById('league-title').textContent = config.league_title || defaultConfig.league_title;
+                        document.getElementById('footer-text').textContent = config.footer_text || defaultConfig.footer_text;
+                        
+                        // Apply colors
+                        const primaryColor = config.primary_color || defaultConfig.primary_color;
+                        const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+                        
+                        document.documentElement.style.setProperty('--primary-color', primaryColor);
+                        document.documentElement.style.setProperty('--secondary-color', secondaryColor);
+                    },
+                    mapToCapabilities: (config) => ({
+                        recolorables: [
+                            {
+                                get: () => config.primary_color || defaultConfig.primary_color,
+                                set: (value) => {
+                                    config.primary_color = value;
+                                    window.elementSdk.setConfig({ primary_color: value });
+                                }
+                            },
+                            {
+                                get: () => config.secondary_color || defaultConfig.secondary_color,
+                                set: (value) => {
+                                    config.secondary_color = value;
+                                    window.elementSdk.setConfig({ secondary_color: value });
+                                }
+                            }
+                        ],
+                        borderables: [],
+                        fontEditable: undefined,
+                        fontSizeable: undefined
+                    }),
+                    mapToEditPanelValues: (config) => new Map([
+                        ["league_title", config.league_title || defaultConfig.league_title],
+                        ["footer_text", config.footer_text || defaultConfig.footer_text]
+                    ])
+                });
+            }
+
+            setupEventListeners();
+            setCurrentDate();
+        }
+
+        // Set current date as default
+        function setCurrentDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('match-date').value = today;
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Tab navigation
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const tabId = e.target.id.replace('tab-', '');
+                    switchTab(tabId);
+                });
+            });
+
+            // Team form
+            document.getElementById('team-form').addEventListener('submit', handleTeamSubmit);
+
+            // Match form
+            document.getElementById('match-form').addEventListener('submit', handleMatchSubmit);
+
+            // Toggle mode button
+            document.getElementById('toggle-mode-btn').addEventListener('click', toggleReadOnlyMode);
+        }
+
+        // Toggle read-only mode
+        function toggleReadOnlyMode() {
+            isReadOnlyMode = !isReadOnlyMode;
+            applyReadOnlyMode(isReadOnlyMode);
+        }
+
+        // Switch tabs
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('bg-gray-100', 'hover:bg-gray-200');
+            });
+            document.getElementById(`tab-${tabName}`).classList.add('tab-active');
+            document.getElementById(`tab-${tabName}`).classList.remove('bg-gray-100', 'hover:bg-gray-200');
+
+            // Update content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+        }
+
+        // Handle team form submission
+        function handleTeamSubmit(e) {
+            e.preventDefault();
+
+            const teamName = document.getElementById('team-name').value.trim();
+            const teamCity = document.getElementById('team-city').value.trim();
+            const teamPlayer = document.getElementById('team-player').value.trim();
+
+            // Check if team already exists
+            const existingTeam = allData.find(record => 
+                record.type === 'team' && record.team_name.toLowerCase() === teamName.toLowerCase()
+            );
+
+            if (existingTeam) {
+                showMessage("Ya existe un equipo con ese nombre", "error");
+                return;
+            }
+
+            setLoading('add-team-btn', true);
+
+            const teamData = {
+                id: Date.now().toString(),
+                type: 'team',
+                team_name: teamName,
+                city: teamCity,
+                player: teamPlayer,
+                created_at: new Date().toISOString()
+            };
+
+            // Add to local data and save
+            allData.push(teamData);
+            currentRecordCount = allData.length;
+            saveToLocalStorage();
+            updateUI();
+            
+            setLoading('add-team-btn', false);
+            document.getElementById('team-form').reset();
+            showMessage("Equipo registrado exitosamente", "success");
+        }
+
+        // Handle match form submission
+        function handleMatchSubmit(e) {
+            e.preventDefault();
+
+            const matchDate = document.getElementById('match-date').value;
+            const homeTeam = document.getElementById('home-team').value;
+            const awayTeam = document.getElementById('away-team').value;
+            const homeGoals = parseInt(document.getElementById('home-goals').value);
+            const awayGoals = parseInt(document.getElementById('away-goals').value);
+
+            if (homeTeam === awayTeam) {
+                showMessage("Un equipo no puede jugar contra sí mismo", "error");
+                return;
+            }
+
+            setLoading('add-match-btn', true);
+
+            const matchData = {
+                id: Date.now().toString(),
+                type: 'match',
+                match_date: matchDate,
+                home_team: homeTeam,
+                away_team: awayTeam,
+                home_goals: homeGoals,
+                away_goals: awayGoals,
+                created_at: new Date().toISOString()
+            };
+
+            // Add to local data and save
+            allData.push(matchData);
+            currentRecordCount = allData.length;
+            saveToLocalStorage();
+            updateUI();
+            
+            setLoading('add-match-btn', false);
+            document.getElementById('match-form').reset();
+            setCurrentDate();
+            showMessage("Partido registrado exitosamente", "success");
+        }
+
+        // Delete team and all related data
+        function deleteTeam(teamName) {
+            setLoading(`delete-team-${teamName}`, true);
+            
+            // Remove team and all related matches
+            allData = allData.filter(record => {
+                if (record.type === 'team' && record.team_name === teamName) {
+                    return false; // Remove team
+                }
+                if (record.type === 'match' && (record.home_team === teamName || record.away_team === teamName)) {
+                    return false; // Remove matches involving this team
+                }
+                return true; // Keep other records
+            });
+            
+            currentRecordCount = allData.length;
+            saveToLocalStorage();
+            updateUI();
+            
+            setLoading(`delete-team-${teamName}`, false);
+            showMessage(`Equipo ${teamName} y todos sus partidos eliminados`, "success");
+        }
+
+        // Delete match
+        function deleteMatch(matchId) {
+            setLoading(`delete-match-${matchId}`, true);
+            
+            // Remove match from data
+            allData = allData.filter(record => record.id !== matchId);
+            
+            currentRecordCount = allData.length;
+            saveToLocalStorage();
+            updateUI();
+            
+            setLoading(`delete-match-${matchId}`, false);
+            showMessage("Partido eliminado exitosamente", "success");
+        }
+
+        // Update UI based on current data
+        function updateUI() {
+            updateTeamsList();
+            updateTeamSelects();
+            updateMatchesList();
+            updateStandings();
+            updateStatistics();
+        }
+
+        // Update teams list
+        function updateTeamsList() {
+            const teams = allData.filter(record => record.type === 'team');
+            const teamsList = document.getElementById('teams-list');
+
+            if (teams.length === 0) {
+                teamsList.innerHTML = '<p class="text-gray-500 text-center py-4">No hay equipos registrados</p>';
+                return;
+            }
+
+            teamsList.innerHTML = teams.map(team => `
+                <div class="bg-gray-50 p-4 rounded-lg border">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-bold text-lg text-gray-800">${team.team_name}</h3>
+                            ${team.city ? `<p class="text-gray-600">📍 ${team.city}</p>` : ''}
+                            ${team.player ? `<p class="text-gray-600">⚽ ${team.player}</p>` : ''}
+                        </div>
+                        <button 
+                            id="delete-team-${team.team_name}"
+                            onclick="deleteTeam('${team.team_name}')" 
+                            class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 text-sm delete-btn"
+                        >
+                            Eliminar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update team selects in match form
+        function updateTeamSelects() {
+            const teams = allData.filter(record => record.type === 'team');
+            const homeSelect = document.getElementById('home-team');
+            const awaySelect = document.getElementById('away-team');
+
+            const options = teams.map(team => 
+                `<option value="${team.team_name}">${team.team_name}</option>`
+            ).join('');
+
+            homeSelect.innerHTML = '<option value="">Seleccionar equipo</option>' + options;
+            awaySelect.innerHTML = '<option value="">Seleccionar equipo</option>' + options;
+        }
+
+        // Update matches list
+        function updateMatchesList() {
+            const matches = allData.filter(record => record.type === 'match')
+                .sort((a, b) => new Date(b.match_date) - new Date(a.match_date));
+            const matchesList = document.getElementById('matches-list');
+
+            if (matches.length === 0) {
+                matchesList.innerHTML = '<p class="text-gray-500 text-center py-4">No hay partidos registrados</p>';
+                return;
+            }
+
+            matchesList.innerHTML = matches.map(match => {
+                const date = new Date(match.match_date).toLocaleDateString('es-ES');
+                const result = match.home_goals > match.away_goals ? 'Victoria Local' :
+                             match.home_goals < match.away_goals ? 'Victoria Visitante' : 'Empate';
+                
+                return `
+                    <div class="bg-gray-50 p-4 rounded-lg border">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="text-sm text-gray-600 mb-2">${date}</div>
+                                <div class="font-semibold text-lg">
+                                    ${match.home_team} ${match.home_goals} - ${match.away_goals} ${match.away_team}
+                                </div>
+                                <div class="text-sm text-gray-600 mt-1">${result}</div>
+                            </div>
+                            <button 
+                                id="delete-match-${match.id}"
+                                onclick="deleteMatch('${match.id}')" 
+                                class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 text-sm ml-4 delete-btn"
+                            >
+                                Eliminar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Calculate and update standings
+        function updateStandings() {
+            const teams = allData.filter(record => record.type === 'team');
+            const matches = allData.filter(record => record.type === 'match');
+            const standingsTable = document.getElementById('standings-table');
+
+            if (teams.length === 0) {
+                standingsTable.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="text-center py-8 text-gray-500">
+                            No hay equipos registrados. Ve a la pestaña "Equipos" para agregar equipos.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Calculate stats for each team
+            const standings = teams.map(team => {
+                const teamMatches = matches.filter(match => 
+                    match.home_team === team.team_name || match.away_team === team.team_name
+                );
+
+                let wins = 0, draws = 0, losses = 0, goalsFor = 0, goalsAgainst = 0;
+
+                teamMatches.forEach(match => {
+                    const isHome = match.home_team === team.team_name;
+                    const teamGoals = isHome ? match.home_goals : match.away_goals;
+                    const opponentGoals = isHome ? match.away_goals : match.home_goals;
+
+                    goalsFor += teamGoals;
+                    goalsAgainst += opponentGoals;
+
+                    if (teamGoals > opponentGoals) wins++;
+                    else if (teamGoals === opponentGoals) draws++;
+                    else losses++;
+                });
+
+                const points = wins * 3 + draws;
+                const goalDifference = goalsFor - goalsAgainst;
+
+                return {
+                    name: team.team_name,
+                    played: teamMatches.length,
+                    wins,
+                    draws,
+                    losses,
+                    goalsFor,
+                    goalsAgainst,
+                    goalDifference,
+                    points
+                };
+            });
+
+            // Sort by points, then by goal difference
+            standings.sort((a, b) => {
+                if (b.points !== a.points) return b.points - a.points;
+                return b.goalDifference - a.goalDifference;
+            });
+
+            standingsTable.innerHTML = standings.map((team, index) => {
+                const positionClass = index === 0 ? 'bg-yellow-50' : 
+                                    index < 3 ? 'bg-green-50' : 
+                                    index >= standings.length - 3 ? 'bg-red-50' : '';
+                
+                return `
+                    <tr class="${positionClass}">
+                        <td class="px-4 py-3 font-semibold">${index + 1}</td>
+                        <td class="px-4 py-3 font-semibold">${team.name}</td>
+                        <td class="px-4 py-3 text-center">${team.played}</td>
+                        <td class="px-4 py-3 text-center">${team.wins}</td>
+                        <td class="px-4 py-3 text-center">${team.draws}</td>
+                        <td class="px-4 py-3 text-center">${team.losses}</td>
+                        <td class="px-4 py-3 text-center">${team.goalsFor}</td>
+                        <td class="px-4 py-3 text-center">${team.goalsAgainst}</td>
+                        <td class="px-4 py-3 text-center ${team.goalDifference >= 0 ? 'text-green-600' : 'text-red-600'}">${team.goalDifference >= 0 ? '+' : ''}${team.goalDifference}</td>
+                        <td class="px-4 py-3 text-center font-bold">${team.points}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Update team statistics
+        function updateStatistics() {
+            const teams = allData.filter(record => record.type === 'team');
+            const matches = allData.filter(record => record.type === 'match');
+            const statsContainer = document.getElementById('team-stats');
+
+            if (teams.length === 0) {
+                statsContainer.innerHTML = '<p class="text-gray-500 text-center py-4 col-span-full">No hay estadísticas disponibles</p>';
+                return;
+            }
+
+            statsContainer.innerHTML = teams.map(team => {
+                const teamMatches = matches.filter(match => 
+                    match.home_team === team.team_name || match.away_team === team.team_name
+                ).sort((a, b) => new Date(b.match_date) - new Date(a.match_date));
+
+                let totalGoals = 0;
+                let currentStreak = 0;
+                let streakType = '';
+                let lastResult = '';
+
+                const last5Results = teamMatches.slice(0, 5).map(match => {
+                    const isHome = match.home_team === team.team_name;
+                    const teamGoals = isHome ? match.home_goals : match.away_goals;
+                    const opponentGoals = isHome ? match.away_goals : match.home_goals;
+                    
+                    totalGoals += teamGoals;
+
+                    if (teamGoals > opponentGoals) return 'V';
+                    else if (teamGoals === opponentGoals) return 'E';
+                    else return 'D';
+                });
+
+                // Calculate current streak
+                if (teamMatches.length > 0) {
+                    const firstMatch = teamMatches[0];
+                    const isHome = firstMatch.home_team === team.team_name;
+                    const teamGoals = isHome ? firstMatch.home_goals : firstMatch.away_goals;
+                    const opponentGoals = isHome ? firstMatch.away_goals : firstMatch.home_goals;
+                    
+                    if (teamGoals > opponentGoals) lastResult = 'V';
+                    else if (teamGoals === opponentGoals) lastResult = 'E';
+                    else lastResult = 'D';
+
+                    currentStreak = 1;
+                    streakType = lastResult;
+
+                    for (let i = 1; i < teamMatches.length; i++) {
+                        const match = teamMatches[i];
+                        const isHome = match.home_team === team.team_name;
+                        const teamGoals = isHome ? match.home_goals : match.away_goals;
+                        const opponentGoals = isHome ? match.away_goals : match.home_goals;
+                        
+                        let result;
+                        if (teamGoals > opponentGoals) result = 'V';
+                        else if (teamGoals === opponentGoals) result = 'E';
+                        else result = 'D';
+
+                        if (result === streakType) {
+                            currentStreak++;
+                        } else {
+                            break;
+                        }
+                    }
+                }
+
+                const avgGoals = teamMatches.length > 0 ? (totalGoals / teamMatches.length).toFixed(1) : '0.0';
+                const streakText = streakType === 'V' ? 'Victorias' : streakType === 'E' ? 'Empates' : 'Derrotas';
+
+                return `
+                    <div class="bg-gray-50 p-6 rounded-lg border">
+                        <h3 class="font-bold text-xl text-gray-800 mb-4">${team.team_name}</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Partidos jugados:</span>
+                                <span class="font-semibold">${teamMatches.length}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Promedio de goles:</span>
+                                <span class="font-semibold">${avgGoals}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Racha actual:</span>
+                                <span class="font-semibold">${currentStreak} ${streakText}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Últimos 5 resultados:</span>
+                                <div class="flex gap-1 mt-2">
+                                    ${last5Results.map(result => {
+                                        const bgColor = result === 'V' ? 'bg-green-500' : 
+                                                       result === 'E' ? 'bg-yellow-500' : 'bg-red-500';
+                                        return `<span class="${bgColor} text-white px-2 py-1 rounded text-sm">${result}</span>`;
+                                    }).join('')}
+                                    ${last5Results.length === 0 ? '<span class="text-gray-400 text-sm">Sin partidos</span>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Utility functions
+        function setLoading(buttonId, loading) {
+            const button = document.getElementById(buttonId);
+            if (button) {
+                if (loading) {
+                    button.disabled = true;
+                    button.classList.add('loading');
+                    button.textContent = 'Procesando...';
+                } else {
+                    button.disabled = false;
+                    button.classList.remove('loading');
+                    // Reset button text based on ID
+                    if (buttonId === 'add-team-btn') button.textContent = 'Registrar Equipo';
+                    else if (buttonId === 'add-match-btn') button.textContent = 'Registrar Partido';
+                    else if (buttonId.startsWith('delete-team-')) button.textContent = 'Eliminar';
+                    else if (buttonId.startsWith('delete-match-')) button.textContent = 'Eliminar';
+                }
+            }
+        }
+
+        function showMessage(message, type) {
+            // Create toast message
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white font-semibold z-50 ${
+                type === 'success' ? 'bg-green-500' : 'bg-red-500'
+            }`;
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // Apply read-only mode
+        function applyReadOnlyMode(readOnly) {
+            const editableTabs = ['tab-teams', 'tab-matches'];
+            const editableContainers = ['team-form-container', 'match-form-container'];
+            const deleteButtons = document.querySelectorAll('.delete-btn');
+            const controlPanel = document.getElementById('control-panel');
+            const toggleBtn = document.getElementById('toggle-mode-btn');
+            const currentModeSpan = document.getElementById('current-mode');
+            const modeDescription = document.getElementById('mode-description');
+            
+            if (readOnly) {
+                // Hide editable tabs
+                editableTabs.forEach(tabId => {
+                    const tab = document.getElementById(tabId);
+                    if (tab) tab.style.display = 'none';
+                });
+                
+                // Hide form containers
+                editableContainers.forEach(containerId => {
+                    const container = document.getElementById(containerId);
+                    if (container) container.style.display = 'none';
+                });
+                
+                // Hide delete buttons
+                deleteButtons.forEach(btn => {
+                    btn.style.display = 'none';
+                });
+                
+                // Hide control panel completely
+                if (controlPanel) controlPanel.style.display = 'none';
+                
+                // Show read-only message with return button for admin
+                const readOnlyMessage = document.createElement('div');
+                readOnlyMessage.id = 'read-only-message';
+                readOnlyMessage.className = 'bg-blue-100 border border-blue-400 text-blue-700 px-4 py-3 rounded mb-6';
+                readOnlyMessage.innerHTML = `
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                        <div class="text-center md:text-left">
+                            <span class="text-lg">👁️ <strong>Modo Solo Lectura:</strong> Solo puedes ver los resultados y estadísticas de la liga</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button id="return-to-full-mode" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-semibold transition-colors">
+                                🔧 Volver a Modo Completo
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                const header = document.querySelector('header');
+                if (header && !document.getElementById('read-only-message')) {
+                    header.insertAdjacentElement('afterend', readOnlyMessage);
+                    
+                    // Add event listener to return button
+                    document.getElementById('return-to-full-mode').addEventListener('click', () => {
+                        isReadOnlyMode = false;
+                        applyReadOnlyMode(false);
+                    });
+                }
+                
+                // Switch to standings tab if on hidden tab
+                const currentTab = document.querySelector('.tab-active');
+                if (currentTab && editableTabs.includes(currentTab.id)) {
+                    switchTab('standings');
+                }
+            } else {
+                // Show editable tabs
+                editableTabs.forEach(tabId => {
+                    const tab = document.getElementById(tabId);
+                    if (tab) tab.style.display = 'block';
+                });
+                
+                // Show form containers
+                editableContainers.forEach(containerId => {
+                    const container = document.getElementById(containerId);
+                    if (container) container.style.display = 'block';
+                });
+                
+                // Show delete buttons
+                deleteButtons.forEach(btn => {
+                    btn.style.display = 'inline-block';
+                });
+                
+                // Show control panel
+                if (controlPanel) controlPanel.style.display = 'block';
+                
+                // Remove read-only message
+                const readOnlyMessage = document.getElementById('read-only-message');
+                if (readOnlyMessage) {
+                    readOnlyMessage.remove();
+                }
+                
+                // Update control panel UI
+                if (currentModeSpan) {
+                    currentModeSpan.textContent = 'Modo Completo';
+                    currentModeSpan.className = 'px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-semibold';
+                }
+                if (toggleBtn) {
+                    toggleBtn.textContent = 'Cambiar a Solo Lectura';
+                }
+                if (modeDescription) {
+                    modeDescription.textContent = 'Modo Completo: Puedes registrar equipos, partidos y eliminar datos';
+                }
+            }
+        }
+
+        // Initialize app when page loads
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'992b84fdb3e3e308',t:'MTc2MTE2MjU4Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
